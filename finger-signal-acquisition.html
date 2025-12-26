@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finger Signal Acquisition - TCM System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .acquisition-panel {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .control-panel {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        #touchCanvas {
+            width: 100%;
+            height: 500px;
+            background: white;
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            cursor: crosshair;
+            touch-action: none;
+            margin-bottom: 20px;
+        }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .chart-box {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            height: 200px;
+        }
+
+        .chart-box h3 {
+            font-size: 0.9em;
+            color: #667eea;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .chart {
+            width: 100%;
+            height: calc(100% - 30px);
+        }
+
+        .control-section {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .control-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 8px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .btn-info:hover {
+            background: #138496;
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-indicator.active {
+            background: #28a745;
+            box-shadow: 0 0 10px #28a745;
+        }
+
+        .status-indicator.inactive {
+            background: #dc3545;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .stat-label {
+            color: #666;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            color: #667eea;
+            font-weight: 700;
+        }
+
+        .filter-control {
+            margin: 15px 0;
+        }
+
+        .filter-control label {
+            display: block;
+            margin-bottom: 5px;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .filter-control input[type="range"] {
+            width: 100%;
+            margin: 5px 0;
+        }
+
+        .filter-control .value-display {
+            text-align: right;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .touch-point {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(102, 126, 234, 0.6), rgba(102, 126, 234, 0.2));
+            border: 3px solid #667eea;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.1); }
+        }
+
+        .data-log {
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 10px;
+            max-height: 150px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+        }
+
+        .log-entry {
+            padding: 4px 0;
+            color: #333;
+        }
+
+        .log-entry.event {
+            color: #667eea;
+        }
+
+        .gesture-display {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-size: 1.2em;
+            font-weight: 600;
+        }
+
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Finger Signal Acquisition System</h1>
+            <p>Touch Contact Monitoring (TCM) - Real-time Multi-touch Signal Processing</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Left Panel - Acquisition Area -->
+            <div class="acquisition-panel">
+                <h2 style="color: #667eea; margin-bottom: 15px;">Touch Acquisition Area</h2>
+                <canvas id="touchCanvas"></canvas>
+
+                <div class="charts-container">
+                    <div class="chart-box">
+                        <h3>X-Position Signal</h3>
+                        <canvas class="chart" id="chartX"></canvas>
+                    </div>
+                    <div class="chart-box">
+                        <h3>Y-Position Signal</h3>
+                        <canvas class="chart" id="chartY"></canvas>
+                    </div>
+                    <div class="chart-box">
+                        <h3>Velocity Magnitude</h3>
+                        <canvas class="chart" id="chartVelocity"></canvas>
+                    </div>
+                    <div class="chart-box">
+                        <h3>Acceleration</h3>
+                        <canvas class="chart" id="chartAccel"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel - Controls & Stats -->
+            <div class="control-panel">
+                <!-- Recording Controls -->
+                <div class="control-section">
+                    <h3>Recording Controls</h3>
+                    <button id="btnStartRecording" class="btn btn-success">
+                        <span class="status-indicator inactive"></span> Start Recording
+                    </button>
+                    <button id="btnStopRecording" class="btn btn-danger" disabled>
+                        Stop Recording
+                    </button>
+                    <button id="btnClearData" class="btn btn-info">Clear All Data</button>
+                </div>
+
+                <!-- Statistics -->
+                <div class="control-section">
+                    <h3>Statistics</h3>
+                    <div class="stat-item">
+                        <span class="stat-label">Active Touches:</span>
+                        <span class="stat-value" id="statActiveTouches">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Total Samples:</span>
+                        <span class="stat-value" id="statTotalSamples">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Recording Time:</span>
+                        <span class="stat-value" id="statRecordingTime">0.0s</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Sample Rate:</span>
+                        <span class="stat-value" id="statSampleRate">0 Hz</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Avg Velocity:</span>
+                        <span class="stat-value" id="statAvgVelocity">0 px/s</span>
+                    </div>
+                </div>
+
+                <!-- Gesture Detection -->
+                <div class="control-section">
+                    <h3>Gesture Detection</h3>
+                    <div class="gesture-display" id="gestureDisplay">
+                        No gesture detected
+                    </div>
+                </div>
+
+                <!-- Signal Processing -->
+                <div class="control-section">
+                    <h3>Signal Processing</h3>
+                    <div class="filter-control">
+                        <label>Smoothing Factor</label>
+                        <input type="range" id="smoothingFactor" min="0" max="100" value="30">
+                        <div class="value-display" id="smoothingValue">0.30</div>
+                    </div>
+                    <div class="filter-control">
+                        <label>Velocity Threshold</label>
+                        <input type="range" id="velocityThreshold" min="0" max="500" value="100">
+                        <div class="value-display" id="velocityValue">100 px/s</div>
+                    </div>
+                </div>
+
+                <!-- Data Export -->
+                <div class="control-section">
+                    <h3>Data Export</h3>
+                    <button id="btnExportCSV" class="btn btn-primary">Export to CSV</button>
+                    <button id="btnExportJSON" class="btn btn-primary">Export to JSON</button>
+                    <button id="btnGenerateReport" class="btn btn-primary">Generate Report</button>
+                </div>
+
+                <!-- Activity Log -->
+                <div class="control-section">
+                    <h3>Activity Log</h3>
+                    <div class="data-log" id="activityLog"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================
+        // Touch Acquisition System
+        // =========================
+
+        class FingerSignalAcquisition {
+            constructor() {
+                this.canvas = document.getElementById('touchCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.setupCanvas();
+
+                // Data storage
+                this.isRecording = false;
+                this.recordingStartTime = null;
+                this.totalRecordingTime = 0;
+                this.signalData = [];
+                this.activeTouches = new Map();
+
+                // Signal processing parameters
+                this.smoothingFactor = 0.3;
+                this.velocityThreshold = 100;
+
+                // Previous values for derivative calculations
+                this.previousPositions = new Map();
+                this.previousVelocities = new Map();
+
+                // Chart data
+                this.chartXData = [];
+                this.chartYData = [];
+                this.chartVelData = [];
+                this.chartAccelData = [];
+                this.maxChartPoints = 100;
+
+                // Statistics
+                this.totalSamples = 0;
+                this.sampleCount = 0;
+                this.sampleStartTime = Date.now();
+
+                this.initializeEventListeners();
+                this.startVisualization();
+                this.log('System initialized and ready');
+            }
+
+            setupCanvas() {
+                const rect = this.canvas.getBoundingClientRect();
+                this.canvas.width = rect.width * window.devicePixelRatio;
+                this.canvas.height = rect.height * window.devicePixelRatio;
+                this.ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+                this.canvasWidth = rect.width;
+                this.canvasHeight = rect.height;
+            }
+
+            initializeEventListeners() {
+                // Touch events
+                this.canvas.addEventListener('touchstart', (e) => this.handleTouchStart(e), {passive: false});
+                this.canvas.addEventListener('touchmove', (e) => this.handleTouchMove(e), {passive: false});
+                this.canvas.addEventListener('touchend', (e) => this.handleTouchEnd(e), {passive: false});
+                this.canvas.addEventListener('touchcancel', (e) => this.handleTouchEnd(e), {passive: false});
+
+                // Mouse events (for desktop testing)
+                this.canvas.addEventListener('mousedown', (e) => this.handleMouseDown(e));
+                this.canvas.addEventListener('mousemove', (e) => this.handleMouseMove(e));
+                this.canvas.addEventListener('mouseup', (e) => this.handleMouseUp(e));
+                this.canvas.addEventListener('mouseleave', (e) => this.handleMouseUp(e));
+
+                // Control buttons
+                document.getElementById('btnStartRecording').addEventListener('click', () => this.startRecording());
+                document.getElementById('btnStopRecording').addEventListener('click', () => this.stopRecording());
+                document.getElementById('btnClearData').addEventListener('click', () => this.clearData());
+                document.getElementById('btnExportCSV').addEventListener('click', () => this.exportCSV());
+                document.getElementById('btnExportJSON').addEventListener('click', () => this.exportJSON());
+                document.getElementById('btnGenerateReport').addEventListener('click', () => this.generateReport());
+
+                // Signal processing controls
+                document.getElementById('smoothingFactor').addEventListener('input', (e) => {
+                    this.smoothingFactor = e.target.value / 100;
+                    document.getElementById('smoothingValue').textContent = this.smoothingFactor.toFixed(2);
+                });
+
+                document.getElementById('velocityThreshold').addEventListener('input', (e) => {
+                    this.velocityThreshold = parseInt(e.target.value);
+                    document.getElementById('velocityValue').textContent = this.velocityThreshold + ' px/s';
+                });
+            }
+
+            // Touch Event Handlers
+            handleTouchStart(e) {
+                e.preventDefault();
+                const touches = e.changedTouches;
+                for (let touch of touches) {
+                    this.addTouch(touch.identifier, touch.clientX, touch.clientY);
+                }
+            }
+
+            handleTouchMove(e) {
+                e.preventDefault();
+                const touches = e.changedTouches;
+                for (let touch of touches) {
+                    this.updateTouch(touch.identifier, touch.clientX, touch.clientY);
+                }
+            }
+
+            handleTouchEnd(e) {
+                e.preventDefault();
+                const touches = e.changedTouches;
+                for (let touch of touches) {
+                    this.removeTouch(touch.identifier);
+                }
+            }
+
+            // Mouse Event Handlers (for desktop testing)
+            handleMouseDown(e) {
+                this.mouseDown = true;
+                this.addTouch('mouse', e.clientX, e.clientY);
+            }
+
+            handleMouseMove(e) {
+                if (this.mouseDown) {
+                    this.updateTouch('mouse', e.clientX, e.clientY);
+                }
+            }
+
+            handleMouseUp(e) {
+                if (this.mouseDown) {
+                    this.mouseDown = false;
+                    this.removeTouch('mouse');
+                }
+            }
+
+            // Touch Management
+            addTouch(id, clientX, clientY) {
+                const rect = this.canvas.getBoundingClientRect();
+                const x = clientX - rect.left;
+                const y = clientY - rect.top;
+
+                const timestamp = Date.now();
+
+                this.activeTouches.set(id, {
+                    x, y,
+                    startX: x,
+                    startY: y,
+                    timestamp,
+                    startTime: timestamp,
+                    velocityX: 0,
+                    velocityY: 0,
+                    accelerationX: 0,
+                    accelerationY: 0
+                });
+
+                this.previousPositions.set(id, {x, y, timestamp});
+                this.previousVelocities.set(id, {vx: 0, vy: 0, timestamp});
+
+                this.log(`Touch ${id} started at (${x.toFixed(0)}, ${y.toFixed(0)})`);
+                this.updateStatistics();
+            }
+
+            updateTouch(id, clientX, clientY) {
+                if (!this.activeTouches.has(id)) return;
+
+                const rect = this.canvas.getBoundingClientRect();
+                const x = clientX - rect.left;
+                const y = clientY - rect.top;
+                const timestamp = Date.now();
+
+                const touch = this.activeTouches.get(id);
+                const prevPos = this.previousPositions.get(id);
+                const prevVel = this.previousVelocities.get(id);
+
+                // Calculate time delta
+                const dt = (timestamp - prevPos.timestamp) / 1000; // Convert to seconds
+
+                if (dt > 0) {
+                    // Calculate raw velocity
+                    const rawVx = (x - prevPos.x) / dt;
+                    const rawVy = (y - prevPos.y) / dt;
+
+                    // Apply smoothing filter
+                    const vx = this.smoothingFactor * rawVx + (1 - this.smoothingFactor) * touch.velocityX;
+                    const vy = this.smoothingFactor * rawVy + (1 - this.smoothingFactor) * touch.velocityY;
+
+                    // Calculate acceleration
+                    const ax = (vx - prevVel.vx) / dt;
+                    const ay = (vy - prevVel.vy) / dt;
+
+                    // Update touch data
+                    touch.x = x;
+                    touch.y = y;
+                    touch.velocityX = vx;
+                    touch.velocityY = vy;
+                    touch.accelerationX = ax;
+                    touch.accelerationY = ay;
+                    touch.timestamp = timestamp;
+
+                    // Update previous values
+                    this.previousPositions.set(id, {x, y, timestamp});
+                    this.previousVelocities.set(id, {vx, vy, timestamp});
+
+                    // Record data if recording is active
+                    if (this.isRecording) {
+                        this.recordSignal(id, touch);
+                    }
+
+                    // Update charts
+                    this.updateCharts(touch);
+
+                    // Detect gestures
+                    this.detectGesture(touch);
+
+                    this.totalSamples++;
+                    this.sampleCount++;
+                }
+
+                this.updateStatistics();
+            }
+
+            removeTouch(id) {
+                if (!this.activeTouches.has(id)) return;
+
+                const touch = this.activeTouches.get(id);
+                const duration = (Date.now() - touch.startTime) / 1000;
+                const distance = Math.sqrt(
+                    Math.pow(touch.x - touch.startX, 2) +
+                    Math.pow(touch.y - touch.startY, 2)
+                );
+
+                this.log(`Touch ${id} ended - Duration: ${duration.toFixed(2)}s, Distance: ${distance.toFixed(0)}px`);
+
+                this.activeTouches.delete(id);
+                this.previousPositions.delete(id);
+                this.previousVelocities.delete(id);
+
+                this.updateStatistics();
+            }
+
+            // Signal Recording
+            recordSignal(touchId, touch) {
+                const dataPoint = {
+                    timestamp: touch.timestamp - this.recordingStartTime,
+                    touchId: touchId,
+                    x: touch.x,
+                    y: touch.y,
+                    velocityX: touch.velocityX,
+                    velocityY: touch.velocityY,
+                    velocityMagnitude: Math.sqrt(touch.velocityX ** 2 + touch.velocityY ** 2),
+                    accelerationX: touch.accelerationX,
+                    accelerationY: touch.accelerationY,
+                    accelerationMagnitude: Math.sqrt(touch.accelerationX ** 2 + touch.accelerationY ** 2)
+                };
+
+                this.signalData.push(dataPoint);
+            }
+
+            // Gesture Detection
+            detectGesture(touch) {
+                const velocity = Math.sqrt(touch.velocityX ** 2 + touch.velocityY ** 2);
+                const angle = Math.atan2(touch.velocityY, touch.velocityX) * 180 / Math.PI;
+
+                let gesture = 'No gesture';
+
+                if (velocity < 50) {
+                    gesture = 'Stationary';
+                } else if (velocity > this.velocityThreshold) {
+                    if (Math.abs(angle) < 30) {
+                        gesture = 'Swipe Right';
+                    } else if (Math.abs(angle) > 150) {
+                        gesture = 'Swipe Left';
+                    } else if (angle > 60 && angle < 120) {
+                        gesture = 'Swipe Down';
+                    } else if (angle < -60 && angle > -120) {
+                        gesture = 'Swipe Up';
+                    } else {
+                        gesture = 'Diagonal Swipe';
+                    }
+                } else {
+                    gesture = 'Moving';
+                }
+
+                document.getElementById('gestureDisplay').textContent = gesture;
+            }
+
+            // Chart Updates
+            updateCharts(touch) {
+                this.chartXData.push(touch.x);
+                this.chartYData.push(touch.y);
+
+                const velocity = Math.sqrt(touch.velocityX ** 2 + touch.velocityY ** 2);
+                this.chartVelData.push(velocity);
+
+                const accel = Math.sqrt(touch.accelerationX ** 2 + touch.accelerationY ** 2);
+                this.chartAccelData.push(accel);
+
+                // Keep only the last N points
+                if (this.chartXData.length > this.maxChartPoints) {
+                    this.chartXData.shift();
+                    this.chartYData.shift();
+                    this.chartVelData.shift();
+                    this.chartAccelData.shift();
+                }
+            }
+
+            // Visualization
+            startVisualization() {
+                const animate = () => {
+                    this.draw();
+                    this.drawCharts();
+                    requestAnimationFrame(animate);
+                };
+                animate();
+            }
+
+            draw() {
+                // Clear canvas
+                this.ctx.fillStyle = '#ffffff';
+                this.ctx.fillRect(0, 0, this.canvasWidth, this.canvasHeight);
+
+                // Draw grid
+                this.ctx.strokeStyle = '#e0e0e0';
+                this.ctx.lineWidth = 1;
+                for (let x = 0; x < this.canvasWidth; x += 50) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(x, 0);
+                    this.ctx.lineTo(x, this.canvasHeight);
+                    this.ctx.stroke();
+                }
+                for (let y = 0; y < this.canvasHeight; y += 50) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(0, y);
+                    this.ctx.lineTo(this.canvasWidth, y);
+                    this.ctx.stroke();
+                }
+
+                // Draw touches
+                for (let [id, touch] of this.activeTouches) {
+                    // Draw trail
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(touch.startX, touch.startY);
+                    this.ctx.lineTo(touch.x, touch.y);
+                    this.ctx.strokeStyle = '#667eea';
+                    this.ctx.lineWidth = 3;
+                    this.ctx.stroke();
+
+                    // Draw touch point
+                    this.ctx.beginPath();
+                    this.ctx.arc(touch.x, touch.y, 20, 0, Math.PI * 2);
+                    this.ctx.fillStyle = 'rgba(102, 126, 234, 0.3)';
+                    this.ctx.fill();
+                    this.ctx.strokeStyle = '#667eea';
+                    this.ctx.lineWidth = 3;
+                    this.ctx.stroke();
+
+                    // Draw velocity vector
+                    const velScale = 0.1;
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(touch.x, touch.y);
+                    this.ctx.lineTo(
+                        touch.x + touch.velocityX * velScale,
+                        touch.y + touch.velocityY * velScale
+                    );
+                    this.ctx.strokeStyle = '#ff6b6b';
+                    this.ctx.lineWidth = 2;
+                    this.ctx.stroke();
+
+                    // Draw info text
+                    this.ctx.fillStyle = '#333';
+                    this.ctx.font = '12px monospace';
+                    this.ctx.fillText(
+                        `ID: ${id}`,
+                        touch.x + 25, touch.y - 10
+                    );
+                    this.ctx.fillText(
+                        `Pos: (${touch.x.toFixed(0)}, ${touch.y.toFixed(0)})`,
+                        touch.x + 25, touch.y + 5
+                    );
+                    this.ctx.fillText(
+                        `Vel: ${Math.sqrt(touch.velocityX ** 2 + touch.velocityY ** 2).toFixed(0)} px/s`,
+                        touch.x + 25, touch.y + 20
+                    );
+                }
+            }
+
+            drawCharts() {
+                this.drawChart('chartX', this.chartXData, '#667eea', 0, this.canvasHeight);
+                this.drawChart('chartY', this.chartYData, '#764ba2', 0, this.canvasHeight);
+                this.drawChart('chartVelocity', this.chartVelData, '#ff6b6b', 0, null);
+                this.drawChart('chartAccel', this.chartAccelData, '#51cf66', 0, null);
+            }
+
+            drawChart(canvasId, data, color, minVal = null, maxVal = null) {
+                const canvas = document.getElementById(canvasId);
+                const ctx = canvas.getContext('2d');
+                const width = canvas.parentElement.clientWidth - 30;
+                const height = canvas.parentElement.clientHeight - 60;
+
+                canvas.width = width;
+                canvas.height = height;
+
+                // Clear
+                ctx.fillStyle = '#f8f9fa';
+                ctx.fillRect(0, 0, width, height);
+
+                if (data.length < 2) return;
+
+                // Calculate min/max
+                const min = minVal !== null ? minVal : Math.min(...data);
+                const max = maxVal !== null ? maxVal : Math.max(...data);
+                const range = max - min || 1;
+
+                // Draw grid lines
+                ctx.strokeStyle = '#e0e0e0';
+                ctx.lineWidth = 1;
+                for (let i = 0; i <= 4; i++) {
+                    const y = (height / 4) * i;
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(width, y);
+                    ctx.stroke();
+                }
+
+                // Draw data
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+
+                for (let i = 0; i < data.length; i++) {
+                    const x = (i / (this.maxChartPoints - 1)) * width;
+                    const y = height - ((data[i] - min) / range) * height;
+
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+
+                ctx.stroke();
+            }
+
+            // Statistics
+            updateStatistics() {
+                document.getElementById('statActiveTouches').textContent = this.activeTouches.size;
+                document.getElementById('statTotalSamples').textContent = this.totalSamples;
+
+                if (this.isRecording && this.recordingStartTime) {
+                    this.totalRecordingTime = (Date.now() - this.recordingStartTime) / 1000;
+                    document.getElementById('statRecordingTime').textContent =
+                        this.totalRecordingTime.toFixed(1) + 's';
+                }
+
+                // Calculate sample rate
+                const currentTime = Date.now();
+                const elapsed = (currentTime - this.sampleStartTime) / 1000;
+                if (elapsed >= 1.0) {
+                    const sampleRate = this.sampleCount / elapsed;
+                    document.getElementById('statSampleRate').textContent = sampleRate.toFixed(1) + ' Hz';
+                    this.sampleCount = 0;
+                    this.sampleStartTime = currentTime;
+                }
+
+                // Calculate average velocity
+                if (this.chartVelData.length > 0) {
+                    const avgVel = this.chartVelData.reduce((a, b) => a + b, 0) / this.chartVelData.length;
+                    document.getElementById('statAvgVelocity').textContent = avgVel.toFixed(0) + ' px/s';
+                }
+            }
+
+            // Recording Controls
+            startRecording() {
+                if (this.isRecording) return;
+
+                this.isRecording = true;
+                this.recordingStartTime = Date.now();
+                this.signalData = [];
+
+                document.getElementById('btnStartRecording').disabled = true;
+                document.getElementById('btnStopRecording').disabled = false;
+
+                const indicator = document.querySelector('#btnStartRecording .status-indicator');
+                indicator.classList.remove('inactive');
+                indicator.classList.add('active');
+
+                this.log('Recording started');
+            }
+
+            stopRecording() {
+                if (!this.isRecording) return;
+
+                this.isRecording = false;
+
+                document.getElementById('btnStartRecording').disabled = false;
+                document.getElementById('btnStopRecording').disabled = true;
+
+                const indicator = document.querySelector('#btnStartRecording .status-indicator');
+                indicator.classList.remove('active');
+                indicator.classList.add('inactive');
+
+                this.log(`Recording stopped - ${this.signalData.length} samples collected`);
+            }
+
+            clearData() {
+                this.signalData = [];
+                this.chartXData = [];
+                this.chartYData = [];
+                this.chartVelData = [];
+                this.chartAccelData = [];
+                this.totalSamples = 0;
+                this.totalRecordingTime = 0;
+
+                document.getElementById('statRecordingTime').textContent = '0.0s';
+
+                this.log('All data cleared');
+            }
+
+            // Data Export
+            exportCSV() {
+                if (this.signalData.length === 0) {
+                    alert('No data to export. Start recording first.');
+                    return;
+                }
+
+                let csv = 'Timestamp(ms),TouchID,X,Y,VelocityX,VelocityY,VelocityMagnitude,AccelerationX,AccelerationY,AccelerationMagnitude\n';
+
+                this.signalData.forEach(point => {
+                    csv += `${point.timestamp},${point.touchId},${point.x},${point.y},` +
+                           `${point.velocityX},${point.velocityY},${point.velocityMagnitude},` +
+                           `${point.accelerationX},${point.accelerationY},${point.accelerationMagnitude}\n`;
+                });
+
+                this.downloadFile(csv, 'finger-signal-data.csv', 'text/csv');
+                this.log('Data exported to CSV');
+            }
+
+            exportJSON() {
+                if (this.signalData.length === 0) {
+                    alert('No data to export. Start recording first.');
+                    return;
+                }
+
+                const exportData = {
+                    metadata: {
+                        exportTime: new Date().toISOString(),
+                        recordingDuration: this.totalRecordingTime,
+                        totalSamples: this.signalData.length,
+                        smoothingFactor: this.smoothingFactor,
+                        velocityThreshold: this.velocityThreshold
+                    },
+                    data: this.signalData
+                };
+
+                const json = JSON.stringify(exportData, null, 2);
+                this.downloadFile(json, 'finger-signal-data.json', 'application/json');
+                this.log('Data exported to JSON');
+            }
+
+            generateReport() {
+                if (this.signalData.length === 0) {
+                    alert('No data to generate report. Start recording first.');
+                    return;
+                }
+
+                // Calculate statistics
+                const velocities = this.signalData.map(d => d.velocityMagnitude);
+                const accelerations = this.signalData.map(d => d.accelerationMagnitude);
+
+                const avgVelocity = velocities.reduce((a, b) => a + b, 0) / velocities.length;
+                const maxVelocity = Math.max(...velocities);
+                const minVelocity = Math.min(...velocities);
+
+                const avgAcceleration = accelerations.reduce((a, b) => a + b, 0) / accelerations.length;
+                const maxAcceleration = Math.max(...accelerations);
+
+                const report = `
+FINGER SIGNAL ACQUISITION REPORT
+================================
+
+Generated: ${new Date().toISOString()}
+
+RECORDING INFORMATION
+--------------------
+Duration: ${this.totalRecordingTime.toFixed(2)} seconds
+Total Samples: ${this.signalData.length}
+Sample Rate: ${(this.signalData.length / this.totalRecordingTime).toFixed(2)} Hz
+
+SIGNAL PROCESSING PARAMETERS
+---------------------------
+Smoothing Factor: ${this.smoothingFactor}
+Velocity Threshold: ${this.velocityThreshold} px/s
+
+VELOCITY STATISTICS
+------------------
+Average: ${avgVelocity.toFixed(2)} px/s
+Maximum: ${maxVelocity.toFixed(2)} px/s
+Minimum: ${minVelocity.toFixed(2)} px/s
+
+ACCELERATION STATISTICS
+----------------------
+Average: ${avgAcceleration.toFixed(2)} px/s²
+Maximum: ${maxAcceleration.toFixed(2)} px/s²
+
+TOUCH ANALYSIS
+--------------
+Unique Touch IDs: ${new Set(this.signalData.map(d => d.touchId)).size}
+
+DATA SUMMARY
+-----------
+First Sample Time: ${this.signalData[0].timestamp.toFixed(2)} ms
+Last Sample Time: ${this.signalData[this.signalData.length - 1].timestamp.toFixed(2)} ms
+
+End of Report
+`;
+
+                this.downloadFile(report, 'finger-signal-report.txt', 'text/plain');
+                this.log('Report generated and downloaded');
+            }
+
+            downloadFile(content, filename, mimeType) {
+                const blob = new Blob([content], { type: mimeType });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+
+            // Activity Log
+            log(message) {
+                const logDiv = document.getElementById('activityLog');
+                const timestamp = new Date().toLocaleTimeString();
+                const entry = document.createElement('div');
+                entry.className = 'log-entry event';
+                entry.textContent = `[${timestamp}] ${message}`;
+                logDiv.insertBefore(entry, logDiv.firstChild);
+
+                // Keep only last 20 entries
+                while (logDiv.children.length > 20) {
+                    logDiv.removeChild(logDiv.lastChild);
+                }
+            }
+        }
+
+        // Initialize the system
+        let tcmSystem;
+        window.addEventListener('load', () => {
+            tcmSystem = new FingerSignalAcquisition();
+        });
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            if (tcmSystem) {
+                tcmSystem.setupCanvas();
+            }
+        });
+    </script>
+</body>
+</html>
