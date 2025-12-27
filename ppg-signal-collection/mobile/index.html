@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#2c3e50">
+
+    <title>PPG Signal Collection</title>
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/manifest.json">
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="/css/styles.css">
+
+    <!-- Shared Constants -->
+    <script src="/shared/constants.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <h1>PPG Signal Monitor</h1>
+            <p class="subtitle">Heart Rate via Camera</p>
+        </header>
+
+        <!-- Main Content -->
+        <main class="app-main">
+            <!-- Instructions Card -->
+            <div class="card instructions-card" id="instructionsCard">
+                <h2>How to Measure</h2>
+                <ol>
+                    <li>Place your fingertip over the back camera</li>
+                    <li>Ensure the flash/torch is on</li>
+                    <li>Keep your finger still and steady</li>
+                    <li>Wait for the measurement to complete (~10 seconds)</li>
+                </ol>
+                <button class="btn btn-primary" id="startBtn">Start Measurement</button>
+            </div>
+
+            <!-- Video Preview Card -->
+            <div class="card video-card" id="videoCard" style="display: none;">
+                <div class="video-container">
+                    <video id="videoElement" autoplay playsinline></video>
+                    <canvas id="canvas" style="display: none;"></canvas>
+                </div>
+                <div class="status-bar">
+                    <div class="status-item">
+                        <span class="label">Status:</span>
+                        <span id="statusText" class="value">Initializing...</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="label">Quality:</span>
+                        <span id="qualityText" class="value">--</span>
+                    </div>
+                </div>
+                <button class="btn btn-secondary" id="stopBtn">Stop</button>
+            </div>
+
+            <!-- Signal Visualization Card -->
+            <div class="card chart-card" id="chartCard" style="display: none;">
+                <h3>Signal Waveform</h3>
+                <canvas id="signalChart"></canvas>
+                <div class="progress-container">
+                    <div class="progress-bar">
+                        <div id="progressBar" class="progress-fill"></div>
+                    </div>
+                    <span id="progressText" class="progress-text">0%</span>
+                </div>
+            </div>
+
+            <!-- Results Card -->
+            <div class="card results-card" id="resultsCard" style="display: none;">
+                <h2>Measurement Results</h2>
+                <div class="result-display">
+                    <div class="heart-rate-display">
+                        <div class="heart-icon">❤️</div>
+                        <div class="heart-rate-value" id="heartRateValue">--</div>
+                        <div class="heart-rate-unit">BPM</div>
+                    </div>
+
+                    <div class="metrics-grid">
+                        <div class="metric">
+                            <span class="metric-label">Quality</span>
+                            <span class="metric-value" id="resultQuality">--</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Duration</span>
+                            <span class="metric-value" id="resultDuration">--</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Samples</span>
+                            <span class="metric-value" id="resultSamples">--</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Timestamp</span>
+                            <span class="metric-value" id="resultTimestamp">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="result-actions">
+                    <button class="btn btn-success" id="saveBtn">Save Result</button>
+                    <button class="btn btn-primary" id="newMeasurementBtn">New Measurement</button>
+                </div>
+
+                <div id="saveStatus" class="save-status"></div>
+            </div>
+
+            <!-- History Card -->
+            <div class="card history-card">
+                <h3>Recent Measurements</h3>
+                <div id="historyList" class="history-list">
+                    <p class="empty-state">No measurements yet</p>
+                </div>
+                <button class="btn btn-secondary btn-small" id="loadHistoryBtn">Load History</button>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>PPG Signal Collection System v1.0</p>
+            <p class="disclaimer">For research purposes only. Not for medical diagnosis.</p>
+        </footer>
+    </div>
+
+    <!-- Error Modal -->
+    <div id="errorModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h3>Error</h3>
+            <p id="errorMessage"></p>
+            <button class="btn btn-primary" id="closeErrorBtn">Close</button>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/js/signalProcessing.js"></script>
+    <script src="/js/ppgCapture.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>
